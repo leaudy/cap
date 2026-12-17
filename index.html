@@ -62,6 +62,12 @@ a{color:var(--blue)}
 footer{display:flex;justify-content:center;gap:40px;padding:9px;border-top:1px solid var(--line);color:var(--mute)}
 .sortrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}
 .sortrow select{border:1px solid var(--line);border-radius:5px;padding:2px 6px}
+.tidy{margin-left:auto;background:var(--blue);color:#fff;font-size:14px;font-weight:600;padding:8px 16px;border-radius:8px}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+.actions .pill{padding:8px 18px;font-size:14px}
+/* sur téléphone : en bas, sous le pouce */
+@media(max-width:700px){.tidy{position:fixed;left:14px;right:14px;bottom:calc(62px + env(safe-area-inset-bottom));padding:14px;font-size:16px;border-radius:12px}
+  #view:has(.tidy){padding-bottom:70px}.actions .pill{flex:1;padding:12px}}
 .empty{color:var(--mute);text-align:center;margin-top:70px}
 .pie{display:inline-block;vertical-align:-2px;width:14px;height:14px;flex:none;margin:0 2px;border-radius:50%;border:1.5px solid var(--blue);padding:1.5px;background-clip:content-box}
 #toast{position:fixed;bottom:58px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:8px;display:none}
@@ -341,8 +347,9 @@ function render() {
   } else if (view === 'anytime' || view === 'someday') {
     for (const [p, list] of [...groupBy(tasks, place)].sort((a, b) => !!a[0] - !!b[0])) body.push(...section(p, list));
   } else body = section('', tasks);
-  if (view === 'inbox' && tasks.length) body.unshift(el('button', {className:'pill', onclick: tidy}, '🗂 Ranger'));
   $('#view').replaceChildren(el('h1', {}, el('span', {className:'ico'}, typeof icon === 'string' ? icon : icon.cloneNode()), title), ...body.filter(Boolean));
+  const loose = view === 'inbox' ? tasks.filter(t => !t.done).length : 0;
+  if (loose) $('#view h1').append(el('button', {className:'tidy', onclick: tidy}, loose > 1 ? `Ranger les ${loose} tâches` : 'Ranger la tâche'));
   if (!tasks.length) $('#view').append(el('div', {className:'empty'}, 'Rien ici.'));
 }
 
@@ -356,7 +363,7 @@ function tidy() {
   });
   const card = el('div', {className:'open'},
     ...rows.map(r => el('div', {className:'sortrow'}, el('span', {}, r.t.title), r.pick)),
-    el('div', {className:'fields'},
+    el('div', {className:'actions'},
       el('button', {className:'pill', onclick: render}, 'Annuler'),
       el('button', {className:'pill on', onclick: () => {
         const moves = rows.filter(r => r.pick.value).map(r => ({ref: ref(r.t), area: r.pick.value}));
@@ -364,6 +371,7 @@ function tidy() {
         if (!moves.length) return render();
         call('/api/sort', {moves}).then(ok => ok && toast('Rangé (⌘Z pour annuler)'));
       }}, 'Confirmer')));
+  $('#view .tidy')?.remove();
   $('#view').replaceChildren($('#view h1'), card);
 }
 
