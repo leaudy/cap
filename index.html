@@ -60,6 +60,8 @@ a{color:var(--blue)}
 .fields input,.fields select{color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
 .pill{border:1px solid var(--line);border-radius:5px;padding:1px 8px}.pill.on{background:var(--blue);border-color:var(--blue);color:#fff}
 footer{display:flex;justify-content:center;gap:40px;padding:9px;border-top:1px solid var(--line);color:var(--mute)}
+.sortrow{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}
+.sortrow select{border:1px solid var(--line);border-radius:5px;padding:2px 6px}
 .empty{color:var(--mute);text-align:center;margin-top:70px}
 .pie{display:inline-block;vertical-align:-2px;width:14px;height:14px;flex:none;margin:0 2px;border-radius:50%;border:1.5px solid var(--blue);padding:1.5px;background-clip:content-box}
 #toast{position:fixed;bottom:58px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:8px;display:none}
@@ -127,7 +129,7 @@ const FILTER = {
   inbox: t => t.area === INBOX && !t.when && !t.due && !t.prio,
   today: inToday,
   upcoming: future,
-  anytime: t => !isSomeday(t) && !(t.when > data.today),
+  anytime: t => !isSomeday(t) && !(t.when > data.today) && !FILTER.inbox(t),
   someday: isSomeday,
 };
 function listOf(v) {
@@ -337,10 +339,32 @@ function render() {
     body = section('', tasks.filter(t => !t.heading));
     for (const h of new Set([...project(view).headings, ...tasks.map(t => t.heading).filter(Boolean)])) { const list = tasks.filter(t => t.heading === h); if (list.length) body.push(...section(h, list)); }
   } else if (view === 'anytime' || view === 'someday') {
-    for (const [p, list] of groupBy(tasks, place)) body.push(...section(p, list));
+    for (const [p, list] of [...groupBy(tasks, place)].sort((a, b) => !!a[0] - !!b[0])) body.push(...section(p, list));
   } else body = section('', tasks);
+  if (view === 'inbox' && tasks.length) body.unshift(el('button', {className:'pill', onclick: tidy}, '🗂 Ranger'));
   $('#view').replaceChildren(el('h1', {}, el('span', {className:'ico'}, typeof icon === 'string' ? icon : icon.cloneNode()), title), ...body.filter(Boolean));
   if (!tasks.length) $('#view').append(el('div', {className:'empty'}, 'Rien ici.'));
+}
+
+// Propose une catégorie par tâche de la boîte ; rien ne bouge avant « Confirmer »
+function tidy() {
+  if (draft) close();
+  const rows = listOf('inbox').filter(t => !t.done).map(t => {
+    const pick = el('select', {ariaLabel: t.title}, el('option', {value:''}, 'Laisser dans la boîte'), ...data.areas.map(a => el('option', {value:a}, a)));
+    pick.value = t.suggest === INBOX ? '' : t.suggest;
+    return {t, pick};
+  });
+  const card = el('div', {className:'open'},
+    ...rows.map(r => el('div', {className:'sortrow'}, el('span', {}, r.t.title), r.pick)),
+    el('div', {className:'fields'},
+      el('button', {className:'pill', onclick: render}, 'Annuler'),
+      el('button', {className:'pill on', onclick: () => {
+        const moves = rows.filter(r => r.pick.value).map(r => ({ref: ref(r.t), area: r.pick.value}));
+        card.remove();
+        if (!moves.length) return render();
+        call('/api/sort', {moves}).then(ok => ok && toast('Rangé (⌘Z pour annuler)'));
+      }}, 'Confirmer')));
+  $('#view').replaceChildren($('#view h1'), card);
 }
 
 function search() {

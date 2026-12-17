@@ -153,7 +153,7 @@ function createBackend({repo, token, fetcher = (...a) => fetch(...a), now = () =
       const lines = split(files.get(rel));
       const found = blocks(lines).map(b => readTask(rel, lines, ...b));
       if (rel === MAIN) {
-        for (const t of found) { t.area = names.includes(t.heading) ? t.heading : INBOX; t.heading = ''; }
+        for (const t of found) { t.area = names.includes(t.heading) ? t.heading : INBOX; t.heading = ''; if (t.area === INBOX) t.suggest = guess(t.title); }
       } else {
         const isProject = rel.startsWith('60_perso/projets/');
         if (!found.length && !isProject) continue;
@@ -238,7 +238,7 @@ function createBackend({repo, token, fetcher = (...a) => fetch(...a), now = () =
       if (!task.title) fail('Tâche vide');
       Object.assign(task, {done: false, notes: '', checklist: []});
       applyChanges(task, body.set || {});
-      const [rel, heading] = destination(body.dest || {area: guess(task.title)});
+      const [rel, heading] = destination(body.dest || {area: INBOX});
       insert(edit.lines(rel), rel, heading, renderBlock(task));
     }
   }
@@ -300,7 +300,14 @@ function createBackend({repo, token, fetcher = (...a) => fetch(...a), now = () =
     edit.edited.set(rel, ['---\n', 'tags: [perso]\n', 'statut: encours\n', '---\n', '\n', `# ${name}\n`]);
     if (files.has(index)) edit.edited.set(index, place(split(files.get(index)), 'Projets', [`- [[${slug}]] — ${name} (encours)\n`]));
   }
-  const ROUTES = {'/api/add': add, '/api/update': update, '/api/project': newProject};
+  function sortInbox(body, edit) {
+    const lines = edit.lines(MAIN);
+    const moves = body.moves.filter(m => m.ref.file === MAIN).map(m => [...edit.find(m.ref).slice(0, 2), destination({area: m.area})[1]]);
+    const cut = moves.map(([s, e, area]) => [lines.slice(s, e), area]);
+    for (const [s, e] of [...moves].sort((a, b) => b[0] - a[0])) lines.splice(s, e - s);
+    for (const [block, area] of cut) { block[block.length - 1] = bare(block.at(-1)) + '\n'; place(lines, area, block); }
+  }
+  const ROUTES = {'/api/sort': sortInbox, '/api/add': add, '/api/update': update, '/api/project': newProject};
 
   async function run(url, body) {
     await load();
