@@ -66,8 +66,14 @@ footer{display:flex;justify-content:center;gap:40px;padding:9px;border-top:1px s
 .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
 .actions .pill{padding:8px 18px;font-size:14px}
 /* sur téléphone : en bas, sous le pouce */
-@media(max-width:700px){.tidy{position:fixed;left:14px;right:14px;bottom:calc(62px + env(safe-area-inset-bottom));padding:14px;font-size:16px;border-radius:12px}
+@media(max-width:700px){.tidy{position:fixed;left:14px;right:14px;bottom:calc(66px + env(safe-area-inset-bottom));padding:14px;font-size:16px;border-radius:12px}
+  footer span{display:none}
+  footer button{flex:1;justify-content:center;min-height:44px}
+  footer svg{width:26px;height:26px}
   #view:has(.tidy){padding-bottom:70px}.actions .pill{flex:1;padding:12px}}
+footer button{display:flex;align-items:center;gap:7px}
+footer svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+footer button:hover{color:var(--ink)}
 .empty{color:var(--mute);text-align:center;margin-top:70px}
 .pie{display:inline-block;vertical-align:-2px;width:14px;height:14px;flex:none;margin:0 2px;border-radius:50%;border:1.5px solid var(--blue);padding:1.5px;background-clip:content-box}
 #toast{position:fixed;bottom:58px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:7px 14px;border-radius:8px;display:none}
@@ -83,8 +89,7 @@ dialog .hit.on{background:var(--blue);color:#fff}
   #bMenu{display:block}
   .nav{padding:10px;font-size:17px}
   #scroll{padding:calc(18px + env(safe-area-inset-top)) 14px 40px}
-  footer{gap:0;justify-content:space-around;padding:12px 4px calc(12px + env(safe-area-inset-bottom))}
-  footer .long{display:none}
+  footer{gap:0;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 }
 @media(pointer:coarse){
   input,textarea,select{font-size:16px}
@@ -102,7 +107,7 @@ dialog .hit.on{background:var(--blue);color:#fff}
 <aside id="side"></aside>
 <main>
   <div id="scroll"><div id="view"></div></div>
-  <footer><button id="bMenu">☰ Listes</button><button id="bAdd" title="n">＋<span class="long"> Nouvelle</span> tâche</button><button id="bFind" title="⌘K">⌕<span class="long"> Rechercher</span></button><button id="bUndo" title="⌘Z">↶ Annuler</button></footer>
+  <footer><button id="bMenu" title="Listes" aria-label="Listes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Listes</span></button><button id="bAdd" title="n" aria-label="Nouvelle tâche"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nouvelle tâche</span></button><button id="bFind" title="⌘K" aria-label="Rechercher"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Rechercher</span></button><button id="bUndo" title="⌘Z" aria-label="Annuler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span>Annuler</span></button></footer>
 </main>
 <div id="toast" role="status"></div>
 <dialog id="find"><input placeholder="Rechercher une tâche, une liste…" aria-label="Rechercher"><div></div></dialog>
