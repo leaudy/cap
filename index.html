@@ -134,7 +134,7 @@ const nice = s => {
 const project = f => data.projects.find(p => p.file === f);
 const place = t => t.area ? (t.area === INBOX ? '' : t.area) : project(t.file)?.title || '';
 const isSomeday = t => t.prio === '🔽' && !t.when && !t.due;
-const inToday = t => (t.when && t.when <= data.today) || (t.due && t.due <= data.today) || t.prio === '⏫';
+const inToday = t => (t.when && t.when <= data.today) || (t.due && t.due <= data.today) || (t.prio === '⏫' && !(t.when > data.today));  // urgente mais planifiée plus tard : « À venir »
 const future = t => !inToday(t) && (t.when || t.due) > data.today;
 const FILTER = {
   inbox: t => t.area === INBOX && !t.when && !t.due && !t.prio,
